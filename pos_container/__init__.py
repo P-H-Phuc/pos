@@ -33,7 +33,4 @@ def _init_barcode_sequence(env):
 
     # Set the sequence to start after the highest existing number
     if max_num > 0:
-        env.cr.execute(
-            "SELECT setval('pos_container_barcode_seq', %s)",
-            [max_num]
-        )
+        env.cr.execute("SELECT setval('pos_container_barcode_seq', %s)", [max_num])

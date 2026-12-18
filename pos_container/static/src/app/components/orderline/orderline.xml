@@ -1,11 +1,15 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <templates id="template" xml:space="preserve">
 
     <!-- Extend Orderline template to show tare information -->
-    <t t-name="pos_container.OrderlineTareInfo" t-inherit="point_of_sale.Orderline" t-inherit-mode="extension">
+    <t
+        t-name="pos_container.OrderlineTareInfo"
+        t-inherit="point_of_sale.Orderline"
+        t-inherit-mode="extension"
+    >
         <!-- Hide the original price-per-unit for weighed products (we display our own NET line) -->
         <xpath expr="//li[hasclass('price-per-unit')][1]" position="attributes">
-            <attribute name="t-if">vals.displayPriceUnit and !vals.isWeighed</attribute>
+            <attribute name="t-if">!line.isWeighed</attribute>
         </xpath>
 
         <xpath expr="//li[hasclass('price-per-unit')][1]" position="after">
@@ -17,18 +21,22 @@
             -->
 
             <!-- Gross weight line (only if tare exists) -->
-            <li t-if="vals.hasTare" class="weight-info weight-info-detail text-muted">
-                <t t-esc="vals.grossWeight"/> kg brut
+            <li t-if="line.hasTare" class="weight-info weight-info-detail text-muted">
+                <t t-esc="line.grossWeight" /> kg gross
             </li>
 
             <!-- Tare line (only if tare exists) -->
-            <li t-if="vals.hasTare" class="weight-info weight-info-detail text-muted">
-                - <t t-esc="vals.tareWeight"/> kg tare
+            <li t-if="line.hasTare" class="weight-info weight-info-detail text-muted">
+                - <t t-esc="line.tareWeight" /> kg tare
             </li>
 
             <!-- NET x unit price line (for all weighed products) -->
-            <li t-if="vals.isWeighed" class="weight-info weight-info-net">
-                <span class="fw-bold"><t t-esc="vals.netWeight"/> kg NET</span> x <t t-esc="vals.unitPriceFormatted"/> / kg<t t-if="vals.hasTare"> (pesée <t t-esc="vals.weighingMode"/>)</t>
+            <li t-if="line.isWeighed" class="weight-info weight-info-net">
+                <span class="fw-bold"><t t-esc="line.netWeight" /> kg NET</span> x <t
+                t-esc="line.unitPriceFormatted"
+            /> / kg<t t-if="line.hasTare"> (weighing <t
+                t-esc="line.weighingMode"
+            />)</t>
             </li>
         </xpath>
     </t>

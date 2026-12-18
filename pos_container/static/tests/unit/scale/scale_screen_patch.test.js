@@ -1,6 +1,4 @@
-/** @odoo-module */
-
-import { describe, expect, test } from "@odoo/hoot";
+import {describe, expect, test} from "@odoo/hoot";
 
 /**
  * Creates a mock ScaleScreen component that mimics the patched behavior.
@@ -50,7 +48,7 @@ function createMockScaleScreen(options = {}) {
 
     const mockNotification = {
         add(message, opts = {}) {
-            notifications.push({ message, ...opts });
+            notifications.push({message, ...opts});
         },
     };
 
@@ -97,10 +95,10 @@ function createMockScaleScreen(options = {}) {
             }
             this._autoConfirmTriggered = true;
 
-            this.notification.add(
-                "Pesée validée automatiquement",
-                { type: "success", sticky: false }
-            );
+            this.notification.add("Pesée validée automatiquement", {
+                type: "success",
+                sticky: false,
+            });
 
             this.confirm();
         },
@@ -177,8 +175,8 @@ describe("scale_screen_patch - _autoConfirm behavior", () => {
 
         // Second call - should be blocked
         screen._autoConfirm();
-        expect(screen._notifications.length).toBe(1); // No new notification
-        expect(screen._confirmCalled).toBe(false);    // confirm() not called again
+        expect(screen._notifications.length).toBe(1);
+        expect(screen._confirmCalled).toBe(false);
     });
 
     test("_autoConfirmTriggered flag blocks even when triggered from scale", () => {
@@ -203,13 +201,13 @@ describe("scale_screen_patch - pending_container integration", () => {
             id: 1,
             name: "Bocal 500ml",
             barcode: "0490000000016",
-            tare: 0.250,
+            tare: 0.25,
         };
 
-        const screen = createMockScaleScreen({ pendingContainer });
+        const screen = createMockScaleScreen({pendingContainer});
         screen.mount();
 
-        expect(screen.scale.tare).toBe(0.250);
+        expect(screen.scale.tare).toBe(0.25);
         expect(screen.scale.currentContainer).toEqual(pendingContainer);
     });
 
@@ -218,10 +216,10 @@ describe("scale_screen_patch - pending_container integration", () => {
             id: 1,
             name: "Bocal 500ml",
             barcode: "0490000000016",
-            tare: 0.250,
+            tare: 0.25,
         };
 
-        const screen = createMockScaleScreen({ pendingContainer });
+        const screen = createMockScaleScreen({pendingContainer});
 
         expect(screen.pendingContainerService.get()).not.toBe(null);
 
@@ -235,10 +233,10 @@ describe("scale_screen_patch - pending_container integration", () => {
             id: 1,
             name: "Bocal 500ml",
             barcode: "0490000000016",
-            tare: 0.250,
+            tare: 0.25,
         };
 
-        const screen = createMockScaleScreen({ pendingContainer });
+        const screen = createMockScaleScreen({pendingContainer});
         screen.mount();
 
         expect(screen._notifications.length).toBe(1);
@@ -248,7 +246,7 @@ describe("scale_screen_patch - pending_container integration", () => {
     });
 
     test("no action when no pending container", () => {
-        const screen = createMockScaleScreen({ pendingContainer: null });
+        const screen = createMockScaleScreen({pendingContainer: null});
         screen.mount();
 
         expect(screen.scale.tare).toBe(0);
@@ -263,16 +261,16 @@ describe("scale_screen_patch - full integration scenario", () => {
             id: 2,
             name: "Sac tissu",
             barcode: "0490000000023",
-            tare: 0.050,
+            tare: 0.05,
         };
 
-        const screen = createMockScaleScreen({ pendingContainer });
+        const screen = createMockScaleScreen({pendingContainer});
 
         // Mount screen
         screen.mount();
 
         // Verify pending container was applied
-        expect(screen.scale.tare).toBe(0.050);
+        expect(screen.scale.tare).toBe(0.05);
         expect(screen._notifications.length).toBe(1);
         expect(screen._notifications[0].type).toBe("info");
 

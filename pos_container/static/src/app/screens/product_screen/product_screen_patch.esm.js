@@ -1,11 +1,9 @@
-/** @odoo-module */
-
-import { ProductScreen } from "@point_of_sale/app/screens/product_screen/product_screen";
-import { patch } from "@web/core/utils/patch";
-import { useBarcodeReader } from "@point_of_sale/app/hooks/barcode_reader_hook";
-import { useService } from "@web/core/utils/hooks";
-import { showPendingContainerNotification } from "../../utils/weight_utils";
-import { handleContainerBarcode } from "../../utils/container_barcode";
+import {ProductScreen} from "@point_of_sale/app/screens/product_screen/product_screen";
+import {handleContainerBarcode} from "../../utils/container_barcode.esm";
+import {patch} from "@web/core/utils/patch";
+import {showPendingContainerNotification} from "../../utils/weight_utils.esm";
+import {useBarcodeReader} from "@point_of_sale/app/barcode/barcode_reader_hook";
+import {useService} from "@web/core/utils/hooks";
 
 /**
  * Patch ProductScreen pour:
@@ -39,7 +37,11 @@ patch(ProductScreen.prototype, {
             notification: this.notification,
             onFound: (container) => {
                 this.pendingContainer.set(container);
-                showPendingContainerNotification(container, this.notification, this.pos.data.models);
+                showPendingContainerNotification(
+                    container,
+                    this.notification,
+                    this.pos.data.models
+                );
             },
         });
     },

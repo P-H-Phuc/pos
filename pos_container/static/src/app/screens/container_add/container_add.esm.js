@@ -1,11 +1,9 @@
-/** @odoo-module */
-
-import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
-import { Dialog } from "@web/core/dialog/dialog";
-import { usePos } from "@point_of_sale/app/hooks/pos_hook";
-import { useService } from "@web/core/utils/hooks";
-import { _t } from "@web/core/l10n/translation";
-import { formatWeight } from "../../utils/weight_utils";
+import {Component, onMounted, onWillUnmount, useState} from "@odoo/owl";
+import {Dialog} from "@web/core/dialog/dialog";
+import {_t} from "@web/core/l10n/translation";
+import {formatWeight} from "../../utils/weight_utils.esm";
+import {usePos} from "@point_of_sale/app/store/pos_hook";
+import {useService} from "@web/core/utils/hooks";
 
 const WEIGHT_POLL_INTERVAL_MS = 500;
 // Seuil en kg pour considérer qu'il y a un poids significatif sur la balance
@@ -15,12 +13,12 @@ const LONGPOLL_MAX_ERRORS = 3;
 
 export class ContainerAddForm extends Component {
     static template = "pos_container.ContainerAddForm";
-    static components = { Dialog };
+    static components = {Dialog};
     static props = {
         onSave: Function,
         onCancel: Function,
-        initialBarcode: { type: String, optional: true },
-        close: { type: Function, optional: true },
+        initialBarcode: {type: String, optional: true},
+        close: {type: Function, optional: true},
     };
 
     setup() {
@@ -38,10 +36,10 @@ export class ContainerAddForm extends Component {
         this._listeningForMessages = false;
 
         this.state = useState({
-            weight: 0.000,
+            weight: 0.0,
             name: "Contenant",
             barcode: this.props.initialBarcode || "",
-            depositValue: 0.00,
+            depositValue: 0.0,
             isPolling: false,
             scaleConnected: false,
             scaleInitializing: true,
@@ -73,9 +71,9 @@ export class ContainerAddForm extends Component {
         this._iotHttpService.action(
             device.iotId,
             device.identifier,
-            { action: actionName },
-            () => {},
-            () => {}
+            {action: actionName},
+            () => undefined,
+            () => undefined
         );
     }
 
@@ -111,21 +109,21 @@ export class ContainerAddForm extends Component {
         } catch (error) {
             console.error("Scale poll error:", error);
             if (this.state.scaleConnected) {
-                this.notification.add(
-                    _t("Balance déconnectée"),
-                    { type: "warning" },
-                );
+                this.notification.add(_t("Scale disconnected"), {type: "warning"});
             }
             this.state.scaleConnected = false;
         }
 
-        this.weightInterval = setTimeout(() => this._pollWeight(), WEIGHT_POLL_INTERVAL_MS);
+        this.weightInterval = setTimeout(
+            () => this._pollWeight(),
+            WEIGHT_POLL_INTERVAL_MS
+        );
     }
 
     /**
      * Traite un nouveau poids reçu (depuis polling ou longpoll).
      * Met à jour l'état, détecte le retrait du contenant, déclenche l'auto-save.
-     * @param {number} newWeight - Poids brut en kg
+     * @param {Number} newWeight - Poids brut en kg
      */
     async _processWeight(newWeight) {
         if (this._longpollFallbackTimer) {
@@ -172,7 +170,10 @@ export class ContainerAddForm extends Component {
      */
     _listenForScaleMessages() {
         if (!this.state.isPolling || !this._iotHttpService) {
-            console.log("[CONTAINER] _listenForScaleMessages SKIP polling=", this.state.isPolling);
+            console.log(
+                "[CONTAINER] _listenForScaleMessages SKIP polling=",
+                this.state.isPolling
+            );
             return;
         }
         const device = this._scaleDevice;
@@ -204,7 +205,7 @@ export class ContainerAddForm extends Component {
             this._listenForScaleMessages();
             return;
         }
-        if (data.result != null) {
+        if (data.result !== null && data.result !== undefined) {
             console.log("[CONTAINER] _handleScaleMessage weight=", data.result);
             this._processWeight(data.result);
         }
@@ -217,7 +218,12 @@ export class ContainerAddForm extends Component {
      * bascule en fallback polling.
      */
     _handleScaleError(error) {
-        console.log("[CONTAINER] _handleScaleError", error, "consecutive=", this._longpollErrors + 1);
+        console.log(
+            "[CONTAINER] _handleScaleError",
+            error,
+            "consecutive=",
+            this._longpollErrors + 1
+        );
         if (!this.state.isPolling) {
             this._listeningForMessages = false;
             return;
@@ -226,10 +232,9 @@ export class ContainerAddForm extends Component {
         if (this._longpollErrors >= LONGPOLL_MAX_ERRORS) {
             // Long-poll non fiable → fallback polling périodique
             this._listeningForMessages = false;
-            this.notification.add(
-                _t("Balance: basculement en mode polling"),
-                { type: "warning" },
-            );
+            this.notification.add(_t("Scale: switching to polling mode"), {
+                type: "warning",
+            });
             this._pollWeight();
             return;
         }
@@ -261,7 +266,7 @@ export class ContainerAddForm extends Component {
 
     /**
      * Calcule le check digit EAN13 pour les 12 premiers chiffres.
-     * @param {string} barcode12 - Les 12 premiers chiffres du code-barres
+     * @param {String} barcode12 - Les 12 premiers chiffres du code-barres
      * @returns {number|null} - Le check digit attendu, ou null si invalide
      */
     _computeEan13CheckDigit(barcode12) {
@@ -271,22 +276,22 @@ export class ContainerAddForm extends Component {
         let total = 0;
         for (let i = 0; i < 12; i++) {
             const weight = i % 2 === 0 ? 1 : 3;
-            total += parseInt(barcode12[i]) * weight;
+            total += parseInt(barcode12[i], 10) * weight;
         }
         return (10 - (total % 10)) % 10;
     }
 
     /**
      * Vérifie si un EAN13 est valide.
-     * @param {string} barcode - Le code-barres complet (13 chiffres)
-     * @returns {boolean} - true si le code-barres est valide
+     * @param {String} barcode - Le code-barres complet (13 chiffres)
+     * @returns {Boolean} - true si le code-barres est valide
      */
     _isValidEan13(barcode) {
         if (barcode.length !== 13 || !/^\d+$/.test(barcode)) {
             return false;
         }
         const expectedCheck = this._computeEan13CheckDigit(barcode.slice(0, 12));
-        return expectedCheck === parseInt(barcode[12]);
+        return expectedCheck === parseInt(barcode[12], 10);
     }
 
     /**
@@ -296,33 +301,36 @@ export class ContainerAddForm extends Component {
     get barcodeValidation() {
         const barcode = this.state.barcode;
         if (!barcode) {
-            return { valid: true, message: "" };  // Optionnel si vide
+            return {valid: true, message: ""};
         }
         if (!barcode.startsWith("049")) {
-            return { valid: false, message: "Doit commencer par 049" };
+            return {valid: false, message: _t("Must start with 049")};
         }
         if (barcode.length !== 13) {
-            return { valid: false, message: "Doit faire 13 caractères" };
+            return {valid: false, message: _t("Must be 13 characters long")};
         }
         if (!/^\d+$/.test(barcode)) {
-            return { valid: false, message: "Chiffres uniquement" };
+            return {valid: false, message: _t("Digits only")};
         }
         if (!this._isValidEan13(barcode)) {
             const expected = this._computeEan13CheckDigit(barcode.slice(0, 12));
-            return { valid: false, message: `Check digit invalide (attendu: ${expected})` };
+            return {
+                valid: false,
+                message: _t("Invalid check digit (expected: %(expected)s)", {expected}),
+            };
         }
-        return { valid: true, message: "" };
+        return {valid: true, message: ""};
     }
 
     /**
      * Vérifie si un code-barres existe déjà parmi les contenants.
-     * @param {string} barcode - Le code-barres à vérifier
-     * @returns {boolean} - true si le code-barres existe déjà
+     * @param {String} barcode - Le code-barres à vérifier
+     * @returns {Boolean} - true si le code-barres existe déjà
      */
     _barcodeExists(barcode) {
         if (!barcode) return false;
         const containers = this.pos.data.models["pos.container"]?.getAll() || [];
-        return containers.some(c => c.barcode === barcode);
+        return containers.some((c) => c.barcode === barcode);
     }
 
     /**
@@ -330,7 +338,7 @@ export class ContainerAddForm extends Component {
      * Filtre pour ne garder que les chiffres.
      */
     onBarcodeChange(ev) {
-        const value = ev.target.value.replace(/\D/g, '').slice(0, 13);
+        const value = ev.target.value.replace(/\D/g, "").slice(0, 13);
         this.state.barcode = value;
     }
 
@@ -349,16 +357,17 @@ export class ContainerAddForm extends Component {
 
     async saveContainer() {
         if (this.state.weight <= 0) {
-            this.notification.add(_t("Posez le contenant sur la balance"), { type: "warning" });
+            this.notification.add(_t("Place the container on the scale"), {
+                type: "warning",
+            });
             return;
         }
 
         // Vérifier si le code-barres existe déjà
         if (this.state.barcode && this._barcodeExists(this.state.barcode)) {
-            this.notification.add(
-                _t("Un contenant avec ce code-barres existe déjà"),
-                { type: "warning" }
-            );
+            this.notification.add(_t("A container with this barcode already exists"), {
+                type: "warning",
+            });
             return;
         }
 
@@ -379,7 +388,9 @@ export class ContainerAddForm extends Component {
             }
 
             // Create the container via RPC
-            const containerId = await this.pos.data.call("pos.container", "create", [containerData]);
+            const containerId = await this.pos.data.call("pos.container", "create", [
+                containerData,
+            ]);
 
             // Reload containers from server to get the full record with barcode
             await this.pos.data.read("pos.container", [containerId]);
@@ -392,7 +403,9 @@ export class ContainerAddForm extends Component {
             }
         } catch (error) {
             console.error("Container create error:", error);
-            this.notification.add(_t("Erreur lors de la création du contenant"), { type: "danger" });
+            this.notification.add(_t("Error while creating the container"), {
+                type: "danger",
+            });
         }
     }
 
@@ -404,8 +417,10 @@ export class ContainerAddForm extends Component {
         // Bloquer l'auto-save si le barcode est invalide
         if (this.state.barcode && !this.barcodeValidation.valid) {
             this.notification.add(
-                _t("Code-barres invalide: %(message)s", { message: this.barcodeValidation.message }),
-                { type: "warning", sticky: false }
+                _t("Invalid barcode: %(message)s", {
+                    message: this.barcodeValidation.message,
+                }),
+                {type: "warning", sticky: false}
             );
             this.autoSaveTriggered = false;
             return;
@@ -413,10 +428,10 @@ export class ContainerAddForm extends Component {
 
         // Vérifier si le code-barres existe déjà
         if (this.state.barcode && this._barcodeExists(this.state.barcode)) {
-            this.notification.add(
-                _t("Un contenant avec ce code-barres existe déjà"),
-                { type: "warning", sticky: false }
-            );
+            this.notification.add(_t("A container with this barcode already exists"), {
+                type: "warning",
+                sticky: false,
+            });
             this.autoSaveTriggered = false;
             return;
         }
@@ -435,15 +450,20 @@ export class ContainerAddForm extends Component {
                 containerData.barcode = this.state.barcode;
             }
 
-            const containerId = await this.pos.data.call("pos.container", "create", [containerData]);
+            const containerId = await this.pos.data.call("pos.container", "create", [
+                containerData,
+            ]);
             await this.pos.data.read("pos.container", [containerId]);
 
             this.notification.add(
-                _t("Contenant \"%(name)s\" créé (%(tare)s kg). Scannez-le à nouveau pour l'utiliser.", {
-                    name: this.state.name.trim(),
-                    tare: formatWeight(this.state.weight, this.pos.data.models),
-                }),
-                { type: "success", sticky: false }
+                _t(
+                    'Container "%(name)s" created (%(tare)s kg). Scan it again to use it.',
+                    {
+                        name: this.state.name.trim(),
+                        tare: formatWeight(this.state.weight, this.pos.data.models),
+                    }
+                ),
+                {type: "success", sticky: false}
             );
 
             this.props.onSave(containerId);
@@ -454,7 +474,7 @@ export class ContainerAddForm extends Component {
             }
         } catch (error) {
             console.error("Container auto-save error:", error);
-            this.notification.add(_t("Erreur lors de la sauvegarde automatique"), { type: "danger" });
+            this.notification.add(_t("Error during automatic save"), {type: "danger"});
             // Reset le flag pour permettre une nouvelle tentative
             this.autoSaveTriggered = false;
         }

@@ -1,7 +1,5 @@
-/** @odoo-module */
-
-import { Reactive } from "@web/core/utils/reactive";
-import { registry } from "@web/core/registry";
+import {Reactive} from "@web/core/utils/reactive";
+import {registry} from "@web/core/registry";
 
 /**
  * Service pour gérer le contenant en attente.
@@ -52,7 +50,7 @@ export class PendingContainerService extends Reactive {
 
     /**
      * Vérifie si un contenant est en attente.
-     * @returns {boolean}
+     * @returns {Boolean}
      */
     get hasPending() {
         return this.container !== null;

@@ -1,7 +1,5 @@
-/** @odoo-module */
-
-import { showUnknownContainerNotification } from "./weight_utils";
-import { ContainerAddForm } from "../screens/container_add/container_add";
+import {ContainerAddForm} from "../screens/container_add/container_add.esm";
+import {showUnknownContainerNotification} from "./weight_utils.esm";
 
 export const CONTAINER_BARCODE_PREFIX = "049";
 
@@ -15,7 +13,10 @@ export const CONTAINER_BARCODE_PREFIX = "049";
  * @param {Object} options.notification - Le service notification
  * @param {Function} options.onFound - Callback appelé avec le contenant trouvé ou créé
  */
-export function handleContainerBarcode(code, { posModels, dialog, notification, onFound }) {
+export function handleContainerBarcode(
+    code,
+    {posModels, dialog, notification, onFound}
+) {
     const barcode = code.base_code || code.code;
     const container = posModels["pos.container"]?.getBy("barcode", barcode);
 
@@ -27,8 +28,8 @@ export function handleContainerBarcode(code, { posModels, dialog, notification, 
     if (barcode.startsWith(CONTAINER_BARCODE_PREFIX)) {
         dialog.add(ContainerAddForm, {
             initialBarcode: barcode,
-            onSave: () => {},
-            onCancel: () => {},
+            onSave: () => undefined,
+            onCancel: () => undefined,
         });
     } else {
         showUnknownContainerNotification(barcode, notification);

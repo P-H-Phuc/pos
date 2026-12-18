@@ -1,20 +1,18 @@
-/** @odoo-module */
-
-import { OrderSummary } from "@point_of_sale/app/screens/product_screen/order_summary/order_summary";
-import { patch } from "@web/core/utils/patch";
-import { useService } from "@web/core/utils/hooks";
-import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
-import { ScaleScreen } from "@point_of_sale/app/screens/scale_screen/scale_screen";
-import { _t } from "@web/core/l10n/translation";
-import { onWillUnmount } from "@odoo/owl";
-import { formatWeight, getWeightDigits } from "../../utils/weight_utils";
+import {formatWeight, getWeightDigits} from "../../utils/weight_utils.esm";
+import {OrderSummary} from "@point_of_sale/app/screens/product_screen/order_summary/order_summary";
+import {ScaleScreen} from "@point_of_sale/app/screens/scale_screen/scale_screen";
+import {_t} from "@web/core/l10n/translation";
+import {makeAwaitable} from "@point_of_sale/app/store/make_awaitable_dialog";
+import {onWillUnmount} from "@odoo/owl";
+import {patch} from "@web/core/utils/patch";
+import {useService} from "@web/core/utils/hooks";
 
 patch(OrderSummary.prototype, {
     setup() {
         super.setup(...arguments);
         this.notification = useService("notification");
         this.scale = useService("pos_scale");
-        
+
         // Double-click tracking for weight products
         this._lastClickedLineUuid = null;
         this._clickCount = 0;
@@ -41,17 +39,17 @@ patch(OrderSummary.prototype, {
 
         // Non-weight products: standard single-click behavior
         if (!isWeightProduct) {
-            if (!orderline.isSelected()) {
-                this.pos.selectOrderLine(this.currentOrder, orderline);
+            if (orderline.isSelected()) {
+                this.pos.get_order().uiState.selected_orderline_uuid = null;
             } else {
-                this.pos.getOrder().uiState.selected_orderline_uuid = null;
+                this.pos.selectOrderLine(this.currentOrder, orderline);
             }
             return;
         }
 
         // Weight products: double-click to edit, single-click on selected to deselect
         const sameLineAsLastClick = this._lastClickedLineUuid === orderline.uuid;
-        
+
         // Double-click detected: open scale screen
         if (sameLineAsLastClick && this._clickCount === 1) {
             clearTimeout(this._clickTimeout);
@@ -62,7 +60,7 @@ patch(OrderSummary.prototype, {
 
         // Reset any previous click tracking
         clearTimeout(this._clickTimeout);
-        
+
         // First click on unselected line - select and track for double-click
         if (isBeingSelected) {
             this.pos.selectOrderLine(this.currentOrder, orderline);
@@ -83,7 +81,7 @@ patch(OrderSummary.prototype, {
 
         this._clickTimeout = setTimeout(() => {
             // Single click on selected line -> deselect
-            this.pos.getOrder().uiState.selected_orderline_uuid = null;
+            this.pos.get_order().uiState.selected_orderline_uuid = null;
             this._resetClickTracking();
         }, 500);
     },
@@ -120,7 +118,7 @@ patch(OrderSummary.prototype, {
             );
         } else if (orderline.tare_weight > 0) {
             this.scale.tare = orderline.tare_weight;
-            this.scale.isTareManual = orderline.tare_mode === 'manual';
+            this.scale.isTareManual = orderline.tare_mode === "manual";
         }
 
         // 2b. Pré-remplir le poids brut si disponible
@@ -131,7 +129,7 @@ patch(OrderSummary.prototype, {
         // 3. Ouvrir le ScaleScreen
         const result = await makeAwaitable(this.dialog, ScaleScreen);
 
-        if (!result) return;  // Annulé
+        if (!result) return;
 
         // 4. Appliquer les modifications à la ligne existante
         orderline.gross_weight = result.grossWeight;
@@ -142,11 +140,15 @@ patch(OrderSummary.prototype, {
         orderline.container_id = result.container;
 
         // Mettre à jour la quantité (poids net)
-        orderline.setQuantity(result.weight);
+        orderline.set_quantity(result.weight);
 
         // Gérer la ligne de consigne
         if (result.container?.deposit_amount > 0) {
-            await this._addOrUpdateDepositLine(this.currentOrder, orderline, result.container);
+            await this._addOrUpdateDepositLine(
+                this.currentOrder,
+                orderline,
+                result.container
+            );
         } else {
             this._removeDepositLine(this.currentOrder, orderline);
         }
@@ -154,14 +156,14 @@ patch(OrderSummary.prototype, {
         // Notification de confirmation
         const modeText = result.isManualWeight ? " (MANUEL)" : "";
         this.notification.add(
-            _t("Poids net: %(net)s kg%(mode)s", {
+            _t("Net weight: %(net)s kg%(mode)s", {
                 net: formatWeight(result.weight, this.pos.data.models),
                 mode: modeText,
             }),
             {
                 type: "success",
                 sticky: false,
-                title: _t("Pesée mise à jour"),
+                title: _t("Weighing updated"),
             }
         );
     },
@@ -180,7 +182,9 @@ patch(OrderSummary.prototype, {
 
         // Chercher une ligne de consigne existante liée à cette ligne produit
         const existingDeposit = order.lines.find(
-            (line) => line.is_deposit_line && line.deposit_for_line_id?.uuid === productLine.uuid
+            (line) =>
+                line.is_deposit_line &&
+                line.deposit_for_line_id?.uuid === productLine.uuid
         );
 
         if (existingDeposit) {
@@ -190,7 +194,12 @@ patch(OrderSummary.prototype, {
         } else {
             // Créer une nouvelle ligne de consigne
             const depositLine = await this.pos.addLineToOrder(
-                { product_id: depositProduct, qty: 1, price_unit: container.deposit_amount },
+                {
+                    product_id: depositProduct,
+                    qty: 1,
+                    price_unit: container.deposit_amount,
+                },
+                order,
                 {},
                 false
             );
@@ -209,7 +218,9 @@ patch(OrderSummary.prototype, {
      */
     _removeDepositLine(order, productLine) {
         const existingDeposit = order.lines.find(
-            (line) => line.is_deposit_line && line.deposit_for_line_id?.uuid === productLine.uuid
+            (line) =>
+                line.is_deposit_line &&
+                line.deposit_for_line_id?.uuid === productLine.uuid
         );
         if (existingDeposit) {
             order.removeOrderline(existingDeposit);

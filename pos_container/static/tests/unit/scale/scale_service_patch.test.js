@@ -1,10 +1,10 @@
-/** @odoo-module */
-
-import { describe, expect, test } from "@odoo/hoot";
+import {describe, expect, test} from "@odoo/hoot";
 
 // Seuils identiques à ceux du patch (scale_service_patch.js)
-const AUTO_CONFIRM_THRESHOLD = 0.020; // 20g minimum pour activer l'auto-confirm
-const ZERO_THRESHOLD = 0.005;         // 5g = considéré comme zéro
+// 20g minimum pour activer l'auto-confirm
+const AUTO_CONFIRM_THRESHOLD = 0.02;
+// 5g = considéré comme zéro
+const ZERO_THRESHOLD = 0.005;
 
 /**
  * Creates a mock scale service that faithfully mimics the patched PosScaleService behavior.
@@ -81,10 +81,12 @@ describe("scale_service_patch - productWasWeighed tracking", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
 
-        scaleService.setWeight(0.010); // 10g - below threshold
+        // 10g - below threshold
+        scaleService.setWeight(0.01);
         expect(scaleService.productWasWeighed).toBe(false);
 
-        scaleService.setWeight(0.021); // 21g - above threshold
+        // 21g - above threshold
+        scaleService.setWeight(0.021);
         expect(scaleService.productWasWeighed).toBe(true);
     });
 
@@ -92,13 +94,13 @@ describe("scale_service_patch - productWasWeighed tracking", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
 
-        scaleService.setWeight(0.100);
+        scaleService.setWeight(0.1);
         expect(scaleService.productWasWeighed).toBe(true);
 
-        scaleService.setWeight(0.050);
+        scaleService.setWeight(0.05);
         expect(scaleService.productWasWeighed).toBe(true);
 
-        scaleService.setWeight(0.010);
+        scaleService.setWeight(0.01);
         expect(scaleService.productWasWeighed).toBe(true);
     });
 
@@ -106,7 +108,7 @@ describe("scale_service_patch - productWasWeighed tracking", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
 
-        scaleService.setWeight(0.100);
+        scaleService.setWeight(0.1);
         expect(scaleService.productWasWeighed).toBe(true);
 
         scaleService.start();
@@ -116,14 +118,14 @@ describe("scale_service_patch - productWasWeighed tracking", () => {
     test("productWasWeighed accounts for tare", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
-        scaleService.setTareWithContainer(0.050, { id: 1, name: "Container" });
+        scaleService.setTareWithContainer(0.05, {id: 1, name: "Container"});
 
         // Gross weight 0.060, net weight = 0.010 - below threshold
-        scaleService.setWeight(0.060);
+        scaleService.setWeight(0.06);
         expect(scaleService.productWasWeighed).toBe(false);
 
         // Gross weight 0.080, net weight = 0.030 - above threshold
-        scaleService.setWeight(0.080);
+        scaleService.setWeight(0.08);
         expect(scaleService.productWasWeighed).toBe(true);
     });
 });
@@ -133,10 +135,12 @@ describe("scale_service_patch - callback NOT triggered", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.015); // 15g
-        scaleService.setWeight(0);     // removed
+        scaleService.setWeight(0.015);
+        scaleService.setWeight(0);
 
         expect(callbackCalled).toBe(false);
     });
@@ -145,10 +149,12 @@ describe("scale_service_patch - callback NOT triggered", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.019); // 19g
-        scaleService.setWeight(0);     // removed
+        scaleService.setWeight(0.019);
+        scaleService.setWeight(0);
 
         expect(callbackCalled).toBe(false);
     });
@@ -157,10 +163,12 @@ describe("scale_service_patch - callback NOT triggered", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.100); // 100g - above threshold
-        scaleService.setWeight(0.010); // 10g - still on scale
+        scaleService.setWeight(0.1);
+        scaleService.setWeight(0.01);
 
         expect(callbackCalled).toBe(false);
     });
@@ -169,10 +177,12 @@ describe("scale_service_patch - callback NOT triggered", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.100); // 100g
-        scaleService.setWeight(0.006); // 6g - just above ZERO_THRESHOLD
+        scaleService.setWeight(0.1);
+        scaleService.setWeight(0.006);
 
         expect(callbackCalled).toBe(false);
     });
@@ -182,7 +192,7 @@ describe("scale_service_patch - callback NOT triggered", () => {
         scaleService.start();
         scaleService.setAutoConfirmCallback(null);
 
-        scaleService.setWeight(0.100);
+        scaleService.setWeight(0.1);
         scaleService.setWeight(0);
 
         // Should not throw, just not trigger anything
@@ -195,12 +205,14 @@ describe("scale_service_patch - callback triggered correctly", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.100); // 100g
+        scaleService.setWeight(0.1);
         expect(callbackCalled).toBe(false);
 
-        scaleService.setWeight(0.003); // 3g - below ZERO_THRESHOLD
+        scaleService.setWeight(0.003);
         expect(callbackCalled).toBe(true);
     });
 
@@ -208,13 +220,15 @@ describe("scale_service_patch - callback triggered correctly", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.020); // exactly 20g - NOT above threshold (> not >=)
+        scaleService.setWeight(0.02);
         expect(callbackCalled).toBe(false);
 
-        scaleService.setWeight(0.021); // 21g - above threshold
-        scaleService.setWeight(0); // removed
+        scaleService.setWeight(0.021);
+        scaleService.setWeight(0);
         expect(callbackCalled).toBe(true);
     });
 
@@ -222,10 +236,12 @@ describe("scale_service_patch - callback triggered correctly", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.100); // 100g
-        scaleService.setWeight(0.005); // exactly 5g
+        scaleService.setWeight(0.1);
+        scaleService.setWeight(0.005);
 
         expect(callbackCalled).toBe(true);
     });
@@ -234,9 +250,11 @@ describe("scale_service_patch - callback triggered correctly", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.500); // 500g
+        scaleService.setWeight(0.5);
         expect(callbackCalled).toBe(false);
 
         scaleService.setWeight(0);
@@ -247,13 +265,15 @@ describe("scale_service_patch - callback triggered correctly", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
         // Container with 50g tare
-        scaleService.setTareWithContainer(0.050, { id: 1, name: "Container" });
+        scaleService.setTareWithContainer(0.05, {id: 1, name: "Container"});
 
         // Gross = 80g, Net = 30g (above threshold)
-        scaleService.setWeight(0.080);
+        scaleService.setWeight(0.08);
         expect(callbackCalled).toBe(false);
 
         // Gross = 55g, Net = 5g (at zero threshold)
@@ -265,17 +285,19 @@ describe("scale_service_patch - callback triggered correctly", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callCount = 0;
-        scaleService.setAutoConfirmCallback(() => { callCount++; });
+        scaleService.setAutoConfirmCallback(() => {
+            callCount++;
+        });
 
-        scaleService.setWeight(0.100);
-        scaleService.setWeight(0); // first trigger
+        scaleService.setWeight(0.1);
+        scaleService.setWeight(0);
         expect(callCount).toBe(1);
 
         // Lock prevents further triggers
-        scaleService.setWeight(0); // still zero - blocked by lock
+        scaleService.setWeight(0);
         expect(callCount).toBe(1);
 
-        scaleService.setWeight(0); // still zero - blocked by lock
+        scaleService.setWeight(0);
         expect(callCount).toBe(1);
     });
 });
@@ -285,16 +307,18 @@ describe("scale_service_patch - isWeightOverridden blocks auto-confirm", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
         // Simulate user typing a weight via numpad
         scaleService.isWeightOverridden = true;
 
-        scaleService.setWeight(0.100); // 100g
-        expect(scaleService.productWasWeighed).toBe(false); // Guard prevents marking
+        scaleService.setWeight(0.1);
+        expect(scaleService.productWasWeighed).toBe(false);
 
-        scaleService.setWeight(0); // removed
-        expect(callbackCalled).toBe(false); // No auto-confirm
+        scaleService.setWeight(0);
+        expect(callbackCalled).toBe(false);
     });
 
     test("isWeightOverridden prevents productWasWeighed from being set", () => {
@@ -302,7 +326,7 @@ describe("scale_service_patch - isWeightOverridden blocks auto-confirm", () => {
         scaleService.start();
 
         scaleService.isWeightOverridden = true;
-        scaleService.setWeight(0.500); // Large weight
+        scaleService.setWeight(0.5);
         expect(scaleService.productWasWeighed).toBe(false);
     });
 
@@ -310,18 +334,20 @@ describe("scale_service_patch - isWeightOverridden blocks auto-confirm", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
         // With override - no auto-confirm
         scaleService.isWeightOverridden = true;
-        scaleService.setWeight(0.100);
+        scaleService.setWeight(0.1);
         scaleService.setWeight(0);
         expect(callbackCalled).toBe(false);
 
         // Clear override - auto-confirm works again
         scaleService.isWeightOverridden = false;
-        scaleService.autoConfirmInProgress = false; // Reset lock too
-        scaleService.setWeight(0.100);
+        scaleService.autoConfirmInProgress = false;
+        scaleService.setWeight(0.1);
         scaleService.setWeight(0);
         expect(callbackCalled).toBe(true);
     });
@@ -340,24 +366,28 @@ describe("scale_service_patch - edge cases", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
         // Simulate scale returning negative value
         scaleService.setWeight(-0.005);
-        expect(scaleService.productWasWeighed).toBe(false); // Should not mark as weighed
+        expect(scaleService.productWasWeighed).toBe(false);
 
-        scaleService.setWeight(0.100);
-        scaleService.setWeight(-0.010);
-        expect(callbackCalled).toBe(true); // -0.010 < 0.005, triggers callback
+        scaleService.setWeight(0.1);
+        scaleService.setWeight(-0.01);
+        expect(callbackCalled).toBe(true);
     });
 
     test("callback removed during weighing - no error", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
-        scaleService.setWeight(0.100);
+        scaleService.setWeight(0.1);
 
         // Remove callback before product is removed
         scaleService.setAutoConfirmCallback(null);
@@ -370,18 +400,20 @@ describe("scale_service_patch - edge cases", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
         // Set tare of 100g
-        scaleService.setTareWithContainer(0.100, { id: 1, name: "Container" });
+        scaleService.setTareWithContainer(0.1, {id: 1, name: "Container"});
 
         // Weight only 50g (net = -50g)
-        scaleService.setWeight(0.050);
-        expect(scaleService.netWeight).toBe(-0.050);
-        expect(scaleService.productWasWeighed).toBe(false); // Should not mark as weighed
+        scaleService.setWeight(0.05);
+        expect(scaleService.netWeight).toBe(-0.05);
+        expect(scaleService.productWasWeighed).toBe(false);
 
         // Even at zero weight, should not trigger (never reached threshold)
-        scaleService.setWeight(0.100); // net = 0
+        scaleService.setWeight(0.1);
         expect(callbackCalled).toBe(false);
     });
 
@@ -389,21 +421,23 @@ describe("scale_service_patch - edge cases", () => {
         const scaleService = createMockScaleService();
         scaleService.start();
         let callbackCalled = false;
-        scaleService.setAutoConfirmCallback(() => { callbackCalled = true; });
+        scaleService.setAutoConfirmCallback(() => {
+            callbackCalled = true;
+        });
 
         // Simulate realistic weighing: place product, stable reading, remove
-        scaleService.setWeight(0.010); // Noise
-        scaleService.setWeight(0.045); // Placing product
-        scaleService.setWeight(0.048); // Stabilizing
-        scaleService.setWeight(0.050); // Stable (50g)
-        scaleService.setWeight(0.050); // Stable
+        scaleService.setWeight(0.01);
+        scaleService.setWeight(0.045);
+        scaleService.setWeight(0.048);
+        scaleService.setWeight(0.05);
+        scaleService.setWeight(0.05);
         expect(callbackCalled).toBe(false);
         expect(scaleService.productWasWeighed).toBe(true);
 
-        scaleService.setWeight(0.025); // Lifting
+        scaleService.setWeight(0.025);
         expect(callbackCalled).toBe(false);
 
-        scaleService.setWeight(0.003); // Removed
+        scaleService.setWeight(0.003);
         expect(callbackCalled).toBe(true);
     });
 });

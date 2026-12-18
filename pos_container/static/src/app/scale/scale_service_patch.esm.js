@@ -1,19 +1,19 @@
-/** @odoo-module */
-
-import { PosScaleService } from "@point_of_sale/app/screens/scale_screen/scale_service";
-import { patch } from "@web/core/utils/patch";
-import { roundDecimals } from "@web/core/utils/numbers";
-import { formatWeight, getWeightDigits } from "../utils/weight_utils";
+import {formatWeight, getWeightDigits} from "../utils/weight_utils.esm";
+import {PosScaleService} from "@point_of_sale/app/screens/scale_screen/scale_service";
+import {patch} from "@web/core/utils/patch";
+import {roundDecimals} from "@web/core/utils/numbers";
 
 // Seuils pour la validation automatique
-const AUTO_CONFIRM_THRESHOLD = 0.020; // 20g minimum pour activer l'auto-confirm
-const ZERO_THRESHOLD = 0.005;         // 5g = considéré comme zéro
+// 20g minimum pour activer l'auto-confirm
+const AUTO_CONFIRM_THRESHOLD = 0.02;
+// 5g = considéré comme zéro
+const ZERO_THRESHOLD = 0.005;
 
 // Valeurs par défaut quand product est null (évite les crashes)
 const DEFAULT_UNIT_OF_MEASURE = "kg";
 
 // Timeout pour readWeight (évite blocage UI si balance déconnectée)
-const READ_WEIGHT_TIMEOUT_MS = 5000;  // 5 secondes
+const READ_WEIGHT_TIMEOUT_MS = 5000;
 
 // Long-polling IoT (utilisé quand hivelab_iot_pos est installé)
 const LONGPOLL_MAX_ERRORS = 3;
@@ -53,13 +53,13 @@ patch(PosScaleService.prototype, {
      */
     _initPatchState() {
         this.currentContainer = null;
-        this.productWasWeighed = false;  // Flag: un poids significatif a été atteint
+        this.productWasWeighed = false;
         this.autoConfirmCallback = null;
         this.lastDisplayedWeight = 0;
 
         // Poids manuel
-        this.isWeightOverridden = false;  // true quand l'utilisateur a tapé un poids via numpad
-        this.isDisconnected = false;      // true quand la balance est déconnectée
+        this.isWeightOverridden = false;
+        this.isDisconnected = false;
         this.manualWeight = 0;
 
         // Mode de saisie de la tare
@@ -111,11 +111,16 @@ patch(PosScaleService.prototype, {
      * Réinitialise les poids au démarrage de la balance.
      */
     start(errorCallback) {
-        console.log("[SCALE] start — tare=", this.tare, "productWasWeighed=", this.productWasWeighed);
+        console.log(
+            "[SCALE] start — tare=",
+            this.tare,
+            "productWasWeighed=",
+            this.productWasWeighed
+        );
         this.weight = 0;
         this.productWasWeighed = false;
         this.lastDisplayedWeight = 0;
-        this.lastWeight = 0;  // Reset lastWeight so isWeightValid works for same-weight products
+        this.lastWeight = 0;
         this.isWeightOverridden = false;
         this.isDisconnected = false;
         this.manualWeight = 0;
@@ -147,7 +152,7 @@ patch(PosScaleService.prototype, {
     /**
      * Met à jour l'état de déconnexion de la balance.
      * Si déconnectée, active automatiquement isWeightOverridden.
-     * @param {boolean} disconnected - true si la balance est déconnectée
+     * @param {Boolean} disconnected - true si la balance est déconnectée
      */
     setDisconnected(disconnected) {
         this.isDisconnected = disconnected;
@@ -188,7 +193,7 @@ patch(PosScaleService.prototype, {
      */
     _setTareIfRequested() {
         if (this.tareRequested) {
-            // this.weight est net (avec ancienne tare), le brut réel = weight + ancienne tare
+            // This.weight est net (avec ancienne tare), le brut réel = weight + ancienne tare
             const currentGross = this.weight + (this.tare || 0);
             console.log("[SCALE] _setTareIfRequested currentGross=", currentGross);
             this.tare = currentGross;
@@ -202,14 +207,14 @@ patch(PosScaleService.prototype, {
             this.autoConfirmInProgress = false;
 
             // Envoyer la tare à la balance (fire-and-forget)
-            this._sendTareToScale(currentGross).catch(() => {});
+            this._sendTareToScale(currentGross).catch(() => undefined);
         }
     },
 
     /**
      * Définit la tare manuellement (modification de l'input par l'utilisateur).
      * Marque la tare comme manuelle.
-     * @param {number} tare - Valeur de la tare
+     * @param {Number} tare - Valeur de la tare
      */
     setTareValueManually(tare) {
         const parsed = parseFloat(tare);
@@ -221,9 +226,9 @@ patch(PosScaleService.prototype, {
         this.autoConfirmInProgress = false;
 
         if (this.tare > 0) {
-            this._sendTareToScale(this.tare).catch(() => {});
+            this._sendTareToScale(this.tare).catch(() => undefined);
         } else {
-            this._resetTareOnScale().catch(() => {});
+            this._resetTareOnScale().catch(() => undefined);
         }
     },
 
@@ -253,7 +258,7 @@ patch(PosScaleService.prototype, {
     },
 
     /**
-     * isWeightValid avec guard défensif.
+     * IsWeightValid avec guard défensif.
      * LNE requires that the weight changes from the previously
      * added value before another product is allowed to be added.
      */
@@ -269,7 +274,7 @@ patch(PosScaleService.prototype, {
     },
 
     /**
-     * netWeight — la balance retourne déjà le poids net (tare soustraite par la balance).
+     * NetWeight — la balance retourne déjà le poids net (tare soustraite par la balance).
      */
     get netWeight() {
         return roundDecimals(this.weight, this._safeDecimalAccuracy);
@@ -290,7 +295,10 @@ patch(PosScaleService.prototype, {
     get effectiveNetWeight() {
         if (this.isWeightOverridden) {
             // Mode manuel : calcul logiciel inchangé
-            return roundDecimals(Math.max(0, this.manualWeight - (this.tare || 0)), this._safeDecimalAccuracy);
+            return roundDecimals(
+                Math.max(0, this.manualWeight - (this.tare || 0)),
+                this._safeDecimalAccuracy
+            );
         }
         // Mode auto : weight est déjà net
         return roundDecimals(Math.max(0, this.weight), this._safeDecimalAccuracy);
@@ -304,21 +312,21 @@ patch(PosScaleService.prototype, {
     },
 
     /**
-     * netWeightString avec guard défensif.
+     * NetWeightString avec guard défensif.
      */
     get netWeightString() {
         return `${formatWeight(this.netWeight, this.env.services.pos.data.models)} ${this._safeUnitOfMeasure}`;
     },
 
     /**
-     * tareWeightString avec guard défensif.
+     * TareWeightString avec guard défensif.
      */
     get tareWeightString() {
         return `${formatWeight(this.tare || 0, this.env.services.pos.data.models)} ${this._safeUnitOfMeasure}`;
     },
 
     /**
-     * grossWeightString — reconstruire le brut : net + tare.
+     * GrossWeightString — reconstruire le brut : net + tare.
      */
     get grossWeightString() {
         const gross = this.isWeightOverridden
@@ -328,7 +336,7 @@ patch(PosScaleService.prototype, {
     },
 
     /**
-     * unitPriceString avec guard défensif.
+     * UnitPriceString avec guard défensif.
      */
     get unitPriceString() {
         const priceString = this.env.utils.formatCurrency(this._safeUnitPrice);
@@ -336,10 +344,12 @@ patch(PosScaleService.prototype, {
     },
 
     /**
-     * totalPriceString avec guard défensif.
+     * TotalPriceString avec guard défensif.
      */
     get totalPriceString() {
-        return this.env.utils.formatCurrency(this.effectiveNetWeight * this._safeUnitPrice);
+        return this.env.utils.formatCurrency(
+            this.effectiveNetWeight * this._safeUnitPrice
+        );
     },
 
     // ========================================================================
@@ -348,7 +358,7 @@ patch(PosScaleService.prototype, {
 
     /**
      * Fire-and-forget: envoie une action à la balance (weigh, tare_set).
-     * @param {string} actionName
+     * @param {String} actionName
      */
     _sendScaleAction(actionName) {
         console.log("[SCALE] _sendScaleAction", actionName);
@@ -359,9 +369,9 @@ patch(PosScaleService.prototype, {
         this.iotHttpService.action(
             device.iotId,
             device.identifier,
-            { action: actionName },
-            () => {},
-            () => {}
+            {action: actionName},
+            () => undefined,
+            () => undefined
         );
     },
 
@@ -371,7 +381,7 @@ patch(PosScaleService.prototype, {
 
     /**
      * Envoie une valeur de tare preset à la balance via action tare_set.
-     * @param {number} tareValue - Valeur de tare en kg
+     * @param {Number} tareValue - Valeur de tare en kg
      */
     async _sendTareToScale(tareValue) {
         console.log("[SCALE] _sendTareToScale", Math.round(tareValue * 1000), "g");
@@ -383,7 +393,7 @@ patch(PosScaleService.prototype, {
             this.iotHttpService.action(
                 device.iotId,
                 device.identifier,
-                { action: "tare_set", weight: Math.round(tareValue * 1000) },
+                {action: "tare_set", weight: Math.round(tareValue * 1000)},
                 (data) => resolve(data),
                 (error) => reject(new Error(error))
             );
@@ -402,7 +412,7 @@ patch(PosScaleService.prototype, {
             this.iotHttpService.action(
                 device.iotId,
                 device.identifier,
-                { action: "tare_set", weight: 0 },
+                {action: "tare_set", weight: 0},
                 (data) => resolve(data),
                 (error) => reject(new Error(error))
             );
@@ -427,7 +437,7 @@ patch(PosScaleService.prototype, {
             this.iotHttpService.action(
                 device.iotId,
                 device.identifier,
-                { action: "read_once" },
+                {action: "read_once"},
                 (data) => resolve(data?.result ?? 0),
                 (error) => reject(new Error(error))
             );
@@ -447,7 +457,7 @@ patch(PosScaleService.prototype, {
         if (!this.isMeasuring) {
             return;
         }
-        const mode = (this.iotHttpService && this._scaleDevice) ? "longpoll" : "polling";
+        const mode = this.iotHttpService && this._scaleDevice ? "longpoll" : "polling";
         console.log("[SCALE] _readWeightContinuously mode=", mode);
         if (mode === "longpoll") {
             // Pas de read_once initial: la state machine weigh émettra le poids
@@ -467,7 +477,12 @@ patch(PosScaleService.prototype, {
      */
     _listenForScaleMessages() {
         if (!this.isMeasuring || this.isWeightOverridden || !this.iotHttpService) {
-            console.log("[SCALE] _listenForScaleMessages SKIP measuring=", this.isMeasuring, "overridden=", this.isWeightOverridden);
+            console.log(
+                "[SCALE] _listenForScaleMessages SKIP measuring=",
+                this.isMeasuring,
+                "overridden=",
+                this.isWeightOverridden
+            );
             return;
         }
         const device = this._scaleDevice;
@@ -493,17 +508,22 @@ patch(PosScaleService.prototype, {
             this._listeningForMessages = false;
             return;
         }
-        this._longpollErrors = 0; // reset on success
+        this._longpollErrors = 0;
         if (data === null) {
             // Timeout — re-subscribe
             console.log("[SCALE] _handleScaleMessage timeout → re-subscribe");
             this._listenForScaleMessages();
             return;
         }
-        if (data.result != null) {
-            console.log("[SCALE] _handleScaleMessage weight=", data.result,
-                          "productWasWeighed=", this.productWasWeighed,
-                          "lastDisplayedWeight=", this.lastDisplayedWeight);
+        if (data.result !== null && data.result !== undefined) {
+            console.log(
+                "[SCALE] _handleScaleMessage weight=",
+                data.result,
+                "productWasWeighed=",
+                this.productWasWeighed,
+                "lastDisplayedWeight=",
+                this.lastDisplayedWeight
+            );
             this.weight = data.result;
             this._clearLastWeightIfValid();
             this.loading = false;
@@ -522,7 +542,12 @@ patch(PosScaleService.prototype, {
      * bascule en fallback polling.
      */
     _handleScaleError(error) {
-        console.log("[SCALE] _handleScaleError", error, "consecutive=", this._longpollErrors + 1);
+        console.log(
+            "[SCALE] _handleScaleError",
+            error,
+            "consecutive=",
+            this._longpollErrors + 1
+        );
         if (!this.isMeasuring) {
             this._listeningForMessages = false;
             return;
@@ -549,7 +574,7 @@ patch(PosScaleService.prototype, {
             try {
                 await this.readWeight();
             } catch {
-                // ignore — readWeight appelle déjà onError
+                // Ignore — readWeight appelle déjà onError
             }
             // Tenter de rétablir le long-poll
             if (this.iotHttpService && this._scaleDevice) {
@@ -580,14 +605,17 @@ patch(PosScaleService.prototype, {
             await Promise.race([
                 this._doReadWeight(),
                 new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error("Scale read timeout")), READ_WEIGHT_TIMEOUT_MS)
+                    setTimeout(
+                        () => reject(new Error("Scale read timeout")),
+                        READ_WEIGHT_TIMEOUT_MS
+                    )
                 ),
             ]);
         } catch (error) {
             if (error.message === "Scale read timeout") {
                 this.loading = false;
                 if (this.onError) {
-                    this.onError("Balance timeout - pas de réponse");
+                    this.onError("Scale timeout - no response");
                 }
                 return;
             }
@@ -662,9 +690,14 @@ patch(PosScaleService.prototype, {
             this.autoConfirmInProgress = true;
             this.autoConfirmCallback();
         } else {
-            console.log("[SCALE] _checkAutoConfirm netWeight=", currentNet,
-                          "productWasWeighed=", this.productWasWeighed,
-                          "autoConfirmInProgress=", this.autoConfirmInProgress);
+            console.log(
+                "[SCALE] _checkAutoConfirm netWeight=",
+                currentNet,
+                "productWasWeighed=",
+                this.productWasWeighed,
+                "autoConfirmInProgress=",
+                this.autoConfirmInProgress
+            );
         }
     },
 
@@ -675,7 +708,7 @@ patch(PosScaleService.prototype, {
     /**
      * Définit la tare et le contenant associé.
      * Scan contenant = tare automatique.
-     * @param {number} tare - Valeur de la tare
+     * @param {Number} tare - Valeur de la tare
      * @param {Object} container - Le contenant associé
      */
     setTareWithContainer(tare, container) {
@@ -683,7 +716,7 @@ patch(PosScaleService.prototype, {
         this.currentContainer = container;
         // Scan contenant = tare automatique
         this.isTareManual = false;
-        this._sendTareToScale(tare).catch(() => {});
+        this._sendTareToScale(tare).catch(() => undefined);
     },
 
     /**
@@ -694,8 +727,15 @@ patch(PosScaleService.prototype, {
     confirmWeight() {
         const weightToReturn = this.isWeightOverridden
             ? this.effectiveNetWeight
-            : (this.netWeight > ZERO_THRESHOLD ? this.netWeight : this.lastDisplayedWeight);
-        console.log("[SCALE] confirmWeight=", weightToReturn, "override=", this.isWeightOverridden);
+            : this.netWeight > ZERO_THRESHOLD
+              ? this.netWeight
+              : this.lastDisplayedWeight;
+        console.log(
+            "[SCALE] confirmWeight=",
+            weightToReturn,
+            "override=",
+            this.isWeightOverridden
+        );
         this._sendScaleAction("stop");
         if (this.isWeightOverridden) {
             return this.effectiveNetWeight;

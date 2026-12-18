@@ -7,62 +7,61 @@ MIN_WEIGHT_KG = 0.0
 
 
 class PosOrderLine(models.Model):
-    _inherit = 'pos.order.line'
+    _inherit = "pos.order.line"
 
     gross_weight = fields.Float(
-        string='Poids Brut (kg)',
+        string="Gross Weight (kg)",
         digits=(12, 3),
-        help='Poids brut avant déduction de la tare'
+        help="Gross weight before tare deduction",
     )
-    gross_weight_mode = fields.Selection([
-        ('auto', 'Automatique'),
-        ('manual', 'Manuel'),
-    ], string='Mode Poids Brut', default='auto')
+    gross_weight_mode = fields.Selection(
+        [
+            ("auto", "Automatic"),
+            ("manual", "Manual"),
+        ],
+        default="auto",
+    )
 
     tare_weight = fields.Float(
-        string='Tare (kg)',
-        digits=(12, 3),
-        help='Poids de la tare (contenant)'
+        string="Tare (kg)", digits=(12, 3), help="Tare weight (container)"
     )
-    tare_mode = fields.Selection([
-        ('auto', 'Automatique'),
-        ('manual', 'Manuel'),
-    ], string='Mode Tare')
+    tare_mode = fields.Selection(
+        [
+            ("auto", "Automatic"),
+            ("manual", "Manual"),
+        ]
+    )
     container_id = fields.Many2one(
-        'pos.container',
-        string='Contenant',
-        ondelete='set null',
-        help='Contenant utilisé pour la tare automatique'
+        "pos.container", ondelete="set null", help="Container used for automatic tare"
     )
 
     is_deposit_line = fields.Boolean(
-        string='Ligne de consigne',
+        string="Deposit Line",
         default=False,
-        help='Indique que cette ligne est une consigne automatique'
+        help="Indicates that this line is an automatic deposit",
     )
     deposit_for_line_id = fields.Many2one(
-        'pos.order.line',
-        string='Ligne produit associée',
-        ondelete='cascade',
-        help='Ligne produit à laquelle cette consigne est liée'
+        "pos.order.line",
+        string="Linked Product Line",
+        ondelete="cascade",
+        help="Product line this deposit is linked to",
     )
 
     is_manual_weight = fields.Boolean(
-        string='Poids Manuel',
-        compute='_compute_is_manual_weight',
+        string="Manual Weight",
+        compute="_compute_is_manual_weight",
         store=True,
-        help='Indique si le poids ou la tare a été saisi manuellement'
+        help="Indicates whether the weight or tare was entered manually",
     )
 
-    @api.depends('gross_weight_mode', 'tare_mode')
+    @api.depends("gross_weight_mode", "tare_mode")
     def _compute_is_manual_weight(self):
         for line in self:
             line.is_manual_weight = (
-                line.gross_weight_mode == 'manual' or
-                line.tare_mode == 'manual'
+                line.gross_weight_mode == "manual" or line.tare_mode == "manual"
             )
 
-    @api.constrains('gross_weight')
+    @api.constrains("gross_weight")
     def _check_gross_weight_limits(self):
         """Validate gross weight is within plausible limits."""
         for line in self:
@@ -70,18 +69,24 @@ class PosOrderLine(models.Model):
                 continue
             if line.gross_weight < MIN_WEIGHT_KG:
                 raise ValidationError(
-                    'Le poids brut ne peut pas être négatif. '
-                    'Valeur actuelle: %.3f kg' % line.gross_weight
+                    self.env._(
+                        "The gross weight cannot be negative. "
+                        "Current value: %(value).3f kg",
+                        value=line.gross_weight,
+                    )
                 )
             if line.gross_weight > MAX_GROSS_WEIGHT_KG:
                 raise ValidationError(
-                    'Le poids brut dépasse la limite maximale de %.1f kg. '
-                    'Valeur actuelle: %.3f kg. '
-                    'Vérifiez que vous n\'avez pas saisi une valeur en grammes.'
-                    % (MAX_GROSS_WEIGHT_KG, line.gross_weight)
+                    self.env._(
+                        "The gross weight exceeds the maximum limit of %(max).1f kg. "
+                        "Current value: %(value).3f kg. "
+                        "Make sure you did not enter a value in grams.",
+                        max=MAX_GROSS_WEIGHT_KG,
+                        value=line.gross_weight,
+                    )
                 )
 
-    @api.constrains('tare_weight')
+    @api.constrains("tare_weight")
     def _check_tare_weight_limits(self):
         """Validate tare weight is within plausible limits."""
         for line in self:
@@ -89,29 +94,37 @@ class PosOrderLine(models.Model):
                 continue
             if line.tare_weight < MIN_WEIGHT_KG:
                 raise ValidationError(
-                    'La tare ne peut pas être négative. '
-                    'Valeur actuelle: %.3f kg' % line.tare_weight
+                    self.env._(
+                        "The tare cannot be negative. " "Current value: %(value).3f kg",
+                        value=line.tare_weight,
+                    )
                 )
             if line.tare_weight > MAX_TARE_WEIGHT_KG:
                 raise ValidationError(
-                    'La tare dépasse la limite maximale de %.1f kg. '
-                    'Valeur actuelle: %.3f kg' % (MAX_TARE_WEIGHT_KG, line.tare_weight)
+                    self.env._(
+                        "The tare exceeds the maximum limit of %(max).1f kg. "
+                        "Current value: %(value).3f kg",
+                        max=MAX_TARE_WEIGHT_KG,
+                        value=line.tare_weight,
+                    )
                 )
 
     @api.model
-    def _load_pos_data_fields(self, config):
-        """Ajoute les champs de pesée aux données chargées dans le POS."""
-        fields_list = super()._load_pos_data_fields(config)
-        fields_list.extend([
-            'gross_weight',
-            'gross_weight_mode',
-            'tare_weight',
-            'tare_mode',
-            'is_manual_weight',
-            'container_id',
-            'is_deposit_line',
-            'deposit_for_line_id',
-        ])
+    def _load_pos_data_fields(self, config_id):
+        """Add the weighing fields to the data loaded into the POS."""
+        fields_list = super()._load_pos_data_fields(config_id)
+        fields_list.extend(
+            [
+                "gross_weight",
+                "gross_weight_mode",
+                "tare_weight",
+                "tare_mode",
+                "is_manual_weight",
+                "container_id",
+                "is_deposit_line",
+                "deposit_for_line_id",
+            ]
+        )
         return fields_list
 
     def get_gross_weight(self):

@@ -1,23 +1,21 @@
-/** @odoo-module */
-
-import { Component, useState } from "@odoo/owl";
-import { Dialog } from "@web/core/dialog/dialog";
-import { _t } from "@web/core/l10n/translation";
-import { formatFloat } from "@web/core/utils/numbers";
-import { formatWeight as formatWeightUtil } from "../../utils/weight_utils";
-import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import {Component, useState} from "@odoo/owl";
+import {Dialog} from "@web/core/dialog/dialog";
+import {_t} from "@web/core/l10n/translation";
+import {formatFloat} from "@web/core/utils/numbers";
+import {formatWeight as formatWeightUtil} from "../../utils/weight_utils.esm";
+import {usePos} from "@point_of_sale/app/store/pos_hook";
 
 export class ContainerListPopup extends Component {
     static template = "pos_container.ContainerListPopup";
-    static components = { Dialog };
+    static components = {Dialog};
     static props = {
-        title: { type: String, optional: true },
-        containers: { type: Array, optional: true },
+        title: {type: String, optional: true},
+        containers: {type: Array, optional: true},
         getPayload: Function,
         close: Function,
     };
     static defaultProps = {
-        title: _t("Sélectionner un contenant"),
+        title: _t("Select a container"),
         containers: [],
     };
 
@@ -54,12 +52,17 @@ export class ContainerListPopup extends Component {
     }
 
     formatDeposit(amount) {
-        const dp = this.pos.data.models["decimal.precision"]?.find((d) => d.name === "Product Price");
-        return formatFloat(amount || 0, { digits: [0, dp?.digits ?? 2] });
+        const dp = this.pos.data.models["decimal.precision"]?.find(
+            (d) => d.name === "Product Price"
+        );
+        return formatFloat(amount || 0, {digits: [0, dp?.digits ?? 2]});
+    }
+
+    stateLabel(state) {
+        return state === "in_store" ? _t("Store") : _t("Customer");
     }
 
     cancel() {
         this.props.close();
     }
-
 }

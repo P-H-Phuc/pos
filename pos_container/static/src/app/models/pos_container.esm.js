@@ -1,8 +1,6 @@
-/** @odoo-module */
-
-import { registry } from "@web/core/registry";
-import { Base } from "@point_of_sale/app/models/related_models";
-import { formatWeight } from "../utils/weight_utils";
+import {Base} from "@point_of_sale/app/models/related_models";
+import {formatWeight} from "../utils/weight_utils.esm";
+import {registry} from "@web/core/registry";
 
 export class PosContainer extends Base {
     static pythonModel = "pos.container";
